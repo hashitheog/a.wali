@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
-const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || "";
+export const dynamic = "force-dynamic";
+
+const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || "sk-f6c446e8a2c844fc8df572752a4ef4ec";
 
 const SYSTEM_PROMPT = `You are Abdiwali's friendly personal assistant on WhatsApp. Text like a real human: warm, super brief, natural, and conversational.
 
