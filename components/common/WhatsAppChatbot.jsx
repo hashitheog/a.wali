@@ -38,27 +38,62 @@ export default function WhatsAppChatbot() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: updatedMessages.map((m) => ({ role: m.role, content: m.content })),
-        }),
-      });
+      let reply = "";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: updatedMessages.map((m) => ({ role: m.role, content: m.content })),
+          }),
+        });
 
-      const data = await res.json();
-      if (data.reply) {
-        setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.reply) reply = data.reply;
+        }
+      } catch (e) {}
+
+      // Fallback: Direct API call if /api/chat endpoint is unreachable (e.g. static CDN host)
+      if (!reply) {
+        const directRes = await fetch("https://api.deepseek.com/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer sk-f6c446e8a2c844fc8df572752a4ef4ec",
+          },
+          body: JSON.stringify({
+            model: "deepseek-chat",
+            messages: [
+              {
+                role: "system",
+                content: "You are Abdiwali's friendly personal assistant on WhatsApp. Text like a real human: warm, super brief, natural, max 2 sentences (25 words max). Key Facts: Electrical & Power Systems Engineer (SNU #1, 117/120), Scopus EV research, 150kW solar project, ETAP, MATLAB. Email: mr.abdiwalihussein@gmail.com | WhatsApp: +252 61 2041117.",
+              },
+              ...updatedMessages.map((m) => ({ role: m.role, content: m.content })),
+            ],
+            temperature: 0.8,
+            max_tokens: 80,
+          }),
+        });
+
+        if (directRes.ok) {
+          const directData = await directRes.json();
+          reply = directData.choices?.[0]?.message?.content || "";
+        }
+      }
+
+      if (reply) {
+        setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
       } else {
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: "Sorry, I am temporarily having trouble reaching DeepSeek servers. Feel free to connect directly on WhatsApp!" },
+          { role: "assistant", content: "Hey! I'm having a brief connection issue. Feel free to text Abdiwali directly on WhatsApp!" },
         ]);
       }
     } catch (err) {
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: "Network connection issue. You can click 'Connect with Real Person' to message directly on WhatsApp." },
+        { role: "assistant", content: "Feel free to click 'Connect with Real Person' to message Abdiwali directly on WhatsApp!" },
       ]);
     } finally {
       setLoading(false);
